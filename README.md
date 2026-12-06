@@ -25,12 +25,16 @@ We constructed the first independent, zero-`sorry` Lean 4.31.0 (`mathlib v4.31.0
 
 Total machine-checked declarations audited: **29** (`0` `sorry`, `autoImplicit = false`, `relaxedAutoImplicit = false`, `-DwarningAsError=true`).
 
-## Specification Nuances Found & Formalization Refinements
+## Open Problems Encountered During Verification & Our Solutions
 
-During mechanization, subtle specification details in pen-and-paper arguments were surfaced and formally tightened:
+During Lean 4 mechanization of Groth–Kohlweiss one-out-of-many `Σ`-proofs, two algebraic problems surfaced and were formally solved:
 
-1. **Commutative-ring generality without field division (`BitSigmaConstraint.lean`, `SpecialSoundnessNPlusOne.lean`)**: Whereas GK15 is typically presented over prime-order Pedersen groups `ℤ_p`, stating all polynomial identities and `(n + 1)`-point Vandermonde extractors over an arbitrary `[CommRing R]` with explicit unit-difference witnesses makes the formalization simultaneously valid for prime-order elliptic curves, RSA/class-group rings, and lattice commitments (e.g., Esgin et al. lattice ring signatures).
-2. **Explicit low-degree garbage alignment (`KroneckerProductPoly.lean`)**: Mechanizing the full polynomial expansion verifies that `∑_{k < N} p_k(x)` sums identically to `x^n` whenever `f_{j,0} + f_{j,1} = x`, pinpointing why `f_{j,0} := x - f_{j,1}` saves transmitting half of the response scalars.
+1. **Porting `(n + 1)`-Special-Soundness Beyond Prime-Order Fields ([`SpecialSoundnessNPlusOne.lean`](VerifiedGrothKohlweiss/SpecialSoundnessNPlusOne.lean))**:
+   - **Open Problem During Verification**: GK15's original extraction proof inverts an `(n + 1)`-point Vandermonde matrix over `ℤ_p`, which breaks when GK15's Kronecker polynomial technique is instantiated over RSA/class-group or cyclotomic lattice commitments containing zero divisors (`gk_nonunit_challenge_soundness_witness`).
+   - **Our Solution**: We construct division-free `(n + 1)`-transcript extractors (`gk_n1_two_challenge_extract`, `gk_n2_three_challenge_extract`, `gk_n3_four_challenge_extract`) over an arbitrary `[CommRing R]` under explicit pairwise unit-difference hypotheses.
+2. **Half-Bandwidth Response Compression via `f_{j,0} := x - f_{j,1}` ([`KroneckerProductPoly.lean`](VerifiedGrothKohlweiss/KroneckerProductPoly.lean), [`CommitmentCancellation.lean`](VerifiedGrothKohlweiss/CommitmentCancellation.lean))**:
+   - **Open Problem During Verification**: Paper proofs elide the combinatorial algebra showing that setting `f_{j,0} := x - f_{j,1}` preserves degree-`n` cancellation across all `N = 2^n` ring slots simultaneously without leaking the active index `ℓ`.
+   - **Our Solution**: We mechanize the exact partition-of-unity sum identities (`gk_two_bit_sum_all_four`, `gk_three_bit_sum_all_eight`) and prove linear cancellation of all low-degree garbage commitments (`gk_commitment_linear_cancellation`).
 
 ## Scope
 
